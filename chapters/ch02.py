@@ -14,7 +14,9 @@ def run():
     g=nx.DiGraph();g.add_nodes_from(factors)
     for u,v,w in edges:g.add_edge(u,v,weight=w)
     matrix=nx.to_numpy_array(g,nodelist=factors,weight="weight")
-    np.save("results/ch02_adjacency.npy",matrix) if __import__("pathlib").Path("results").exists() else None
+    from pathlib import Path
+    Path("results").mkdir(exist_ok=True)
+    np.save("results/ch02_adjacency.npy",matrix)
     pos=nx.spring_layout(g,seed=2)
     nx.draw(g,pos,with_labels=True,node_size=1100,font_size=8,arrows=True)
     nx.draw_networkx_edge_labels(g,pos,edge_labels=nx.get_edge_attributes(g,"weight"),font_size=8)
