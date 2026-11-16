@@ -20,10 +20,20 @@ def sign_agreement(X):
     return R
 
 def cluster_columns(C, groups=3):
-    D=1-np.abs(C)  # similarity by magnitude; positively and negatively related series group together
-    np.fill_diagonal(D,0)
-    tree=linkage(squareform(np.maximum(D,0)),method="average")
-    return fcluster(tree,groups,criterion="maxclust"),tree
+    """Cluster variables by absolute correlation/sign agreement.
+
+    Floating point correlations can differ in mirrored cells by ~1e-16;
+    scipy.spatial.distance.squareform requires an exactly symmetric matrix.
+    """
+    C = np.asarray(C, dtype=float)
+    if C.ndim != 2 or C.shape[0] != C.shape[1]:
+        raise ValueError("Expected a square component similarity matrix")
+    C = np.clip(np.nan_to_num((C + C.T) / 2), -1.0, 1.0)
+    D = np.maximum(0.0, 1.0 - np.abs(C))
+    D = (D + D.T) / 2
+    np.fill_diagonal(D, 0.0)
+    tree = linkage(squareform(D, checks=True), method="average")
+    return fcluster(tree, groups, criterion="maxclust"), tree
 
 def run():
     rng=np.random.default_rng(404)
