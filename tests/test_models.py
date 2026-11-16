@@ -58,3 +58,20 @@ def test_clustering_tolerates_rounding_asymmetry():
                              [0.3, 0.18, 1.0]])
     labels, tree = cluster_columns(similarities, groups=2)
     assert len(labels) == 3 and tree.shape == (2, 4)
+
+def test_projection_forecast_recovers_five_features_for_all_k():
+    """Regression for 3-d latent vector @ 5x3 basis shape mismatch."""
+    Y = series()
+    for horizon in (1, 5, 10):
+        for k in range(1, 6):
+            prediction = forecast(Y, horizon, origin=700, projection=k)
+            assert prediction.shape == (5,), (horizon, k, prediction.shape)
+            assert np.isfinite(prediction).all()
+
+
+def test_projection_forecast_rejects_invalid_component_count():
+    Y = series()
+    import pytest
+    for k in (0, 6):
+        with pytest.raises(ValueError):
+            forecast(Y, 5, origin=700, projection=k)
