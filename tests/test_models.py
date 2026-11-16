@@ -2,7 +2,7 @@
 import numpy as np
 from common import series
 from chapters.ch03 import power_svd,manual_pinv,lr_distance
-from chapters.ch04 import sign_agreement
+from chapters.ch04 import sign_agreement,cluster_columns
 from chapters.ch05 import forecast
 from chapters.ch11 import anfis_design
 from chapters.ch12 import map_network,simulate
@@ -51,3 +51,10 @@ def test_cognitive_impulse_model():
     W=__import__("networkx").to_numpy_array(G,nodelist=names,weight="weight")
     history=simulate(W,{0:np.ones(10)},steps=8)
     assert history.shape==(9,10) and np.isfinite(history).all()
+
+def test_clustering_tolerates_rounding_asymmetry():
+    similarities = np.array([[1.0, 0.67, 0.3],
+                             [0.67 + 1e-13, 1.0, 0.18],
+                             [0.3, 0.18, 1.0]])
+    labels, tree = cluster_columns(similarities, groups=2)
+    assert len(labels) == 3 and tree.shape == (2, 4)
