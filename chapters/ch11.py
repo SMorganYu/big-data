@@ -67,7 +67,8 @@ def run():
         pop=new+[elite];history.append(max(v.fitness.values[0] for v in pop))
     best=max(pop,key=lambda ind:ind.fitness.values[0])
     ga_accuracy=accuracy_score(yv,(nn_output(best,xv)>.5).astype(int))
-    mlp=MLPClassifier(hidden_layer_sizes=(4,),max_iter=1100,random_state=11).fit(xt,yt)
+    # L-BFGS converges more reliably on this small training set than the default Adam.
+    mlp=MLPClassifier(hidden_layer_sizes=(4,),solver="lbfgs",max_iter=1100,max_fun=30000,random_state=11).fit(xt,yt)
     plt.plot(history);plt.xlabel("Generation");plt.ylabel("Fitness")
     ga_result={"GA_accuracy":ga_accuracy,"backprop_accuracy":accuracy_score(yv,mlp.predict(xv))}
     save("ch11_11_2",ga_result)
