@@ -1,0 +1,53 @@
+"""Fast mathematical smoke tests independent from rendered result files."""
+import numpy as np
+from common import series
+from chapters.ch03 import power_svd,manual_pinv,lr_distance
+from chapters.ch04 import sign_agreement
+from chapters.ch05 import forecast
+from chapters.ch11 import anfis_design
+from chapters.ch12 import map_network,simulate
+
+def test_input_series_reproducible():
+    first=series()
+    assert first.shape==(1000,5)
+    assert np.array_equal(first,series())
+
+def test_svd_power_triplets():
+    rng=np.random.default_rng(12)
+    A=rng.normal(size=(30,5))
+    U,s,V=power_svd(A)
+    reference=np.linalg.svd(A,compute_uv=False)
+    assert s.shape==(5,)
+    assert np.allclose(s,reference,rtol=1e-3,atol=1e-3)
+    assert np.allclose(A,U@np.diag(s)@V.T,rtol=1e-3,atol=1e-3)
+
+def test_pseudoinverse_identities():
+    A=np.random.default_rng(3).normal(size=(20,5))
+    P=manual_pinv(A)
+    assert np.allclose(A@P@A,A)
+    assert np.allclose(P@A@P,P)
+    assert np.allclose((A@P).T,A@P)
+
+def test_lukashin_sign_agreement():
+    X=np.column_stack([np.arange(10),np.arange(10),-np.arange(10)])
+    R=sign_agreement(X)
+    assert np.isclose(R[0,1],1.)
+    assert np.isclose(R[0,2],-1.)
+
+def test_forecasts_are_finite():
+    Y=series()
+    for r in [1,3,10]:
+        f=forecast(Y,r,700)
+        assert f.shape==(5,) and np.isfinite(f).all()
+
+def test_anfis_features():
+    matrix=anfis_design(np.linspace(-1,1,12),np.array([-.5,.5]),.8)
+    assert matrix.shape==(12,4)
+    assert np.allclose(matrix[:,:2].sum(axis=1),1.)
+
+def test_cognitive_impulse_model():
+    G,names,roles=map_network()
+    assert len(names)==10 and len(G.nodes)==10
+    W=__import__("networkx").to_numpy_array(G,nodelist=names,weight="weight")
+    history=simulate(W,{0:np.ones(10)},steps=8)
+    assert history.shape==(9,10) and np.isfinite(history).all()
