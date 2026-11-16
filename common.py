@@ -9,9 +9,12 @@ import matplotlib.pyplot as plt
 OUT = Path("results")
 def save(name, values=None):
     OUT.mkdir(exist_ok=True)
-    plt.tight_layout()
-    plt.savefig(OUT / (name + ".png"), dpi=160)
-    plt.close()
+    fig = plt.gcf()
+    # Colorbar and some custom axes do not participate in tight_layout.
+    if all(getattr(ax, "get_subplotspec", lambda: None)() is not None for ax in fig.axes):
+        fig.tight_layout()
+    fig.savefig(OUT / (name + ".png"), dpi=160, bbox_inches="tight")
+    plt.close(fig)
     if values is not None:
         (OUT / (name + ".json")).write_text(json.dumps(values, ensure_ascii=False, indent=2, default=float), encoding="utf-8")
 
