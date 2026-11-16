@@ -13,17 +13,22 @@ def forecast(Y, horizon, origin=700, projection=None):
     X=Y[times]; targets=Y[times+horizon]
     current=Y[origin-1]
     if projection is not None:
-        k=projection
-        mu=X.mean(axis=0)
-        U,s,Vt=np.linalg.svd(X-mu,full_matrices=False)
-        W=Vt[:k].T
-        features=(X-mu)@W
-        future=(targets-mu)@W
-        now=(current-mu)@W
-        xm=features.mean(axis=0);ym=future.mean(axis=0)
-        cov=np.cov(np.column_stack((features,future)),rowvar=False)
-        coeff=np.linalg.pinv(cov[:k,:k])@cov[:k,k:]
-        return mu+(ym+(now-xm)@coeff)@W
+        k = int(projection)
+        if not 1 <= k <= X.shape[1]:
+            raise ValueError(f"projection must be in [1, {X.shape[1]}], got {projection!r}")
+        mu = X.mean(axis=0)
+        _, _, Vt = np.linalg.svd(X - mu, full_matrices=False)
+        W = Vt[:k].T  # shape (5, k), columns are principal directions
+        features = (X - mu) @ W
+        future = (targets - mu) @ W
+        now = (current - mu) @ W
+        xm = features.mean(axis=0)
+        ym = future.mean(axis=0)
+        cov = np.cov(np.column_stack((features, future)), rowvar=False)
+        coeff = np.linalg.pinv(cov[:k, :k]) @ cov[:k, k:]
+        prediction_reduced = ym + (now - xm) @ coeff  # shape (k,)
+        # Inverse transform: (k,) @ (k, 5) -> (5,), then add mean.
+        return mu + prediction_reduced @ W.T
     xm=X.mean(axis=0);ym=targets[-20:].mean(axis=0)
     # Use a 5+5 covariance block for all output components.
     covariance=np.cov(np.column_stack((X,targets)),rowvar=False)
