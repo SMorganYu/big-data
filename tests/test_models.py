@@ -75,3 +75,26 @@ def test_projection_forecast_rejects_invalid_component_count():
     for k in (0, 6):
         with pytest.raises(ValueError):
             forecast(Y, 5, origin=700, projection=k)
+
+def test_small_mlp_backprop_converges_without_warning():
+    """Chapter 11.2: stable convergence and reproducible classification accuracy."""
+    import warnings
+    from sklearn.datasets import make_moons
+    from sklearn.model_selection import train_test_split
+    from sklearn.neural_network import MLPClassifier
+    from sklearn.exceptions import ConvergenceWarning
+    from sklearn.metrics import accuracy_score
+
+    X, y = make_moons(n_samples=220, noise=.15, random_state=11)
+    train_X, test_X, train_y, test_y = train_test_split(
+        X, y, test_size=.3, stratify=y, random_state=11
+    )
+    with warnings.catch_warnings(record=True) as logged:
+        warnings.simplefilter("always", ConvergenceWarning)
+        model = MLPClassifier(
+            hidden_layer_sizes=(4,), solver="lbfgs",
+            max_iter=1100, max_fun=30000, random_state=11
+        ).fit(train_X, train_y)
+    assert not any(issubclass(item.category, ConvergenceWarning) for item in logged)
+    assert model.n_iter_ < 1100
+    assert accuracy_score(test_y, model.predict(test_X)) >= .9
